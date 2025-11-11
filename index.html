@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- Updated viewport for better app-like behavior on mobile (prevents accidental zooming on taps) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>뱅크다이어리 주요기능 알아보기</title>
+
+    <!-- PWA (App Style) Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="뱅크다이어리">
+    <meta name="theme-color" content="#1a1a1a">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #1a1a1a;
+            background-image: radial-gradient(#333 1px, transparent 1px);
+            background-size: 20px 20px;
+            /* Prevent pull-to-refresh on mobile for app-feel */
+            overscroll-behavior-y: contain;
+        }
+
+        /* 3D Card Flip Effects */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .preserve-3d {
+            transform-style: preserve-3d;
+        }
+
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Metallic Textures */
+        .metal-front {
+            background: linear-gradient(135deg, #e0e0e0 0%, #f8f8f8 25%, #d0d0d0 50%, #e8e8e8 75%, #c0c0c0 100%);
+            box-shadow:
+                inset 0 0 30px rgba(255,255,255,0.8),
+                0 5px 15px rgba(0,0,0,0.5);
+            border: 1px solid #fff;
+            color: #333;
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.8), -1px -1px 0px rgba(0,0,0,0.2);
+        }
+
+        .metal-back {
+            background: linear-gradient(135deg, #434343 0%, #262626 50%, #434343 100%);
+            box-shadow:
+                inset 0 0 30px rgba(0,0,0,0.5),
+                0 5px 15px rgba(0,0,0,0.5);
+            border: 1px solid #555;
+            color: #e0e0e0;
+            transform: rotateY(180deg);
+        }
+
+        /* Brushed Metal Effect Overlay */
+        .brushed-texture::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAMAAAAp4XiDAAAAUVBMVEWFhYWDg4N3d3dtbW17e3t1dXV5eXlzc3NjY2N6enp2dnZ4eHh/f390dHR8fHxxcXFvb29zqXtwa3Fya3Jza3N0bHR0bXV1bXV2bnZ3b3d4cHd7dNIiAAAAG3RSTlNAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAvzkcUAAAAdHLEQAxC0RaDqbFoG4dx/6P9/42ZPSAYcz7fOr0DBV7zWjJjks/78/3W933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P933P930v5rW2AAAAXklEQVR4Ae3MQQ6AMAhEwY8t2v7/l9WYYILRjbv5kqGq6u5+m942531G/p7zTf8L840zE2aYgRlmYIYZmGEGZpiBGWZghhmYYQZmmIEZZmCGGZhhBmaYgRlmYIYZmCENhA0L85gZ1C8AAAAASUVORK5CYII=');
+            opacity: 0.05;
+            pointer-events: none;
+            mix-blend-mode: overlay;
+            border-radius: inherit;
+        }
+
+        .rivet {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle at 30% 30%, #fff, #999);
+            border-radius: 50%;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.3), 1px 1px 1px rgba(255,255,255,0.5);
+        }
+        .rivet-tl { top: 10px; left: 10px; }
+        .rivet-tr { top: 10px; right: 10px; }
+        .rivet-bl { bottom: 10px; left: 10px; }
+        .rivet-br { bottom: 10px; right: 10px; }
+
+        /* Shine effect on hover */
+        .card-container:hover .card-inner {
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Disable tap highlight on mobile */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4 select-none">
+
+    <header class="text-center mb-10">
+        <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-gray-100 via-gray-300 to-gray-500 drop-shadow-lg mb-2">
+            뱅크다이어리
+        </h1>
+        <p class="text-xl text-gray-400 font-light">주요 기능 알아보기</p>
+        <div class="mt-4 inline-block bg-gray-800 px-4 py-2 rounded-full border border-gray-700">
+            <span id="score" class="text-blue-400 font-bold">0</span> / <span class="text-gray-500">9</span> 기능 확인
+        </div>
+    </header>
+
+    <main class="w-full max-w-5xl mb-10">
+        <!-- Grid adjusted for 9 cards (3x3 on larger screens) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6" id="card-grid">
+            <!-- Cards will be generated by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Optional: Share Button for ease of use -->
+    <footer class="fixed bottom-4 right-4 md:static md:mt-10 z-40 opacity-80 hover:opacity-100 transition-opacity">
+        <button onclick="shareApp()" class="bg-gray-800 p-3 rounded-full border border-gray-600 shadow-lg text-gray-300 hover:text-white hover:bg-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+        </button>
+    </footer>
+
+    <div id="completion-message" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-500">
+        <div class="bg-gradient-to-br from-gray-800 to-black p-8 rounded-2xl border-2 border-blue-500 text-center max-w-md mx-4 shadow-2xl">
+            <h2 class="text-3xl font-bold text-white mb-4">모든 기능 확인 완료!</h2>
+            <p class="text-gray-300 mb-6">뱅크다이어리의 9가지 핵심 기능을 모두 확인하셨습니다.</p>
+            <button onclick="resetGame()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-all transform hover:scale-105 shadow-lg active:scale-95">
+                다시 보기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const cardData = [
+            {
+                id: 1,
+                front: "내 보험 조회",
+                back: "여러 보험사에 가입된<br>모든 보험 정보를<br>한눈에 통합 관리하세요."
+            },
+            {
+                id: 2,
+                front: "숨은 보험금 찾기",
+                back: "찾아가지 않은<br>숨은 보험금을 수수료 없이<br>무료로 찾아드립니다."
+            },
+            {
+                id: 3,
+                front: "간편 보험금 청구",
+                back: "복잡한 절차 없이<br>앱에서 직접 보험사를 선택해<br>간편하게 청구하세요."
+            },
+            {
+                id: 4,
+                front: "건강 관리 서비스",
+                back: "건강검진 결과를 조회하고<br>나에게 맞는 최적의<br>보험 상태를 유지하세요."
+            },
+            {
+                id: 5,
+                front: "전문가 상담",
+                back: "보험 전문가와<br>1:1 채팅 및 비대면<br>맞춤 컨설팅을 받으세요."
+            },
+            {
+                id: 6,
+                front: "전국 검진센터 예약",
+                back: "전국 건강검진 센터<br>할인 혜택과<br>간편 예약 서비스를 제공합니다."
+            },
+             {
+                id: 7,
+                front: "국민연금 조회",
+                back: "나의 예상 국민연금<br>수령액과 가입 정보를<br>미리 확인해보세요."
+            },
+            {
+                id: 8,
+                front: "가족 보험 관리",
+                back: "우리 가족의 모든 보험을<br>한곳에 등록하고<br>편리하게 관리하세요."
+            },
+            {
+                id: 9,
+                front: "뱅크다이어리",
+                back: "사용자의 보험 통합 조회, 관리<br>및 보험금 청구를 지원하는<br>인슈어테크(InsurTech) 기반의<br>스마트 보험 관리 앱"
+            }
+        ];
+
+        let flippedCards = new Set();
+
+        function createCards() {
+            const grid = document.getElementById('card-grid');
+            grid.innerHTML = '';
+            flippedCards.clear();
+            updateScore();
+
+            cardData.forEach((data, index) => {
+                const card = document.createElement('div');
+                // Added 'touch-manipulation' for better mobile response
+                card.className = 'card-container perspective-1000 h-40 md:h-48 cursor-pointer group touch-manipulation';
+                card.setAttribute('data-id', data.id);
+                card.onclick = () => flipCard(card, data.id);
+
+                // Reduced font size slightly for smaller mobile screens if needed
+                card.innerHTML = `
+                    <div class="card-inner relative w-full h-full transition-transform duration-500 preserve-3d">
+                        <!-- Front -->
+                        <div class="card-front absolute w-full h-full backface-hidden rounded-xl metal-front brushed-texture flex items-center justify-center p-3 md:p-4">
+                            <div class="rivet rivet-tl"></div><div class="rivet rivet-tr"></div>
+                            <div class="rivet rivet-bl"></div><div class="rivet rivet-br"></div>
+                            <h3 class="text-lg md:text-2xl font-black text-center break-keep leading-tight">${data.front}</h3>
+                        </div>
+                        <!-- Back -->
+                        <div class="card-back absolute w-full h-full backface-hidden rounded-xl metal-back brushed-texture rotate-y-180 flex items-center justify-center p-3 md:p-4">
+                             <div class="rivet rivet-tl opacity-50"></div><div class="rivet rivet-tr opacity-50"></div>
+                            <div class="rivet rivet-bl opacity-50"></div><div class="rivet rivet-br opacity-50"></div>
+                            <p class="text-center text-xs md:text-base font-medium leading-relaxed break-keep text-blue-100">
+                                ${data.back}
+                            </p>
+                        </div>
+                    </div>
+                `;
+                
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                grid.appendChild(card);
+                
+                setTimeout(() => {
+                    card.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        }
+
+        function flipCard(cardElement, id) {
+            // Vibrate on mobile when flipping (if supported)
+            if (navigator.vibrate) {
+                navigator.vibrate(10);
+            }
+
+            const inner = cardElement.querySelector('.card-inner');
+            inner.classList.toggle('rotate-y-180');
+            
+            if (inner.classList.contains('rotate-y-180')) {
+                flippedCards.add(id);
+            }
+            
+            updateScore();
+            checkCompletion();
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = flippedCards.size;
+        }
+
+        function checkCompletion() {
+            if (flippedCards.size === cardData.length) {
+                const modal = document.getElementById('completion-message');
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                }, 100);
+                launchConfetti();
+                if (navigator.vibrate) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+            }
+        }
+
+        function resetGame() {
+            const modal = document.getElementById('completion-message');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                createCards();
+            }, 500);
+        }
+
+        function launchConfetti() {
+            const colors = ['#60A5FA', '#34D399', '#FBBF24', '#F87171'];
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.width = Math.random() * 10 + 5 + 'px';
+                confetti.style.height = Math.random() * 10 + 5 + 'px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = '50%';
+                confetti.style.zIndex = '100';
+                confetti.style.pointerEvents = 'none';
+                document.body.appendChild(confetti);
+
+                const animation = confetti.animate([
+                    { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate3d(${Math.random() * 200 - 100}px, 100vh, 0) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                ], {
+                    duration: Math.random() * 2000 + 1500,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                });
+
+                animation.onfinish = () => confetti.remove();
+            }
+        }
+
+        // Simple native share functionality
+        async function shareApp() {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: '뱅크다이어리 주요기능',
+                        text: '뱅크다이어리의 핵심 기능을 카드 게임으로 확인해보세요!',
+                        url: window.location.href
+                    });
+                } catch (err) {
+                    console.log('Share canceled');
+                }
+            } else {
+                // Fallback for desktop or unsupported browsers
+                navigator.clipboard.writeText(window.location.href);
+                alert('URL이 복사되었습니다!');
+            }
+        }
+
+        window.onload = createCards;
+    </script>
+</body>
+</html>
